@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Every Monday, so that a new release of a dependency that breaks the package
+  # shows up here before a user runs into it.
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -31,6 +35,31 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Run tests
+        run: uv run pytest
+
+  lowest-direct:
+    # The lowest release that pyproject.toml allows of each direct dependency, on
+    # the oldest supported Python. The other jobs install newer ones, so a lower
+    # bound that stopped working would go unnoticed.
+    name: Python 3.11, lowest direct dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UV_RESOLUTION: lowest-direct
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and set the Python version
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # Its own cache, as it installs other versions than the jobs above.
+          cache-suffix: lowest-direct
+          python-version: "3.11"
 
       - name: Run tests
         run: uv run pytest
