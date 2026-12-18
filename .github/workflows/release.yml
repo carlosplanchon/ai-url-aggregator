@@ -25,10 +25,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # No uv cache here either, as in the build below.
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.15"
+          enable-cache: false
 
       - name: Run tests
         run: uv run pytest
@@ -44,8 +46,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # No uv cache here: what goes to PyPI is built from scratch, never from
+      # a cache that another run saved. setup-uv's default, auto, already
+      # skips the cache for a tag push; false says so.
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
 
       - name: Check that the tag matches the project version
         env:
